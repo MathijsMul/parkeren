@@ -1,0 +1,306 @@
+import logging
+import time
+from datetime import datetime
+from threading import Timer
+
+import numpy as np
+from decouple import config
+from selenium import webdriver
+from selenium.common.exceptions import (
+    NoSuchElementException,
+    ElementNotInteractableException,
+)
+from selenium.webdriver.common.keys import Keys
+from webdriver_manager.chrome import ChromeDriverManager
+
+from constants import CONSTANTS
+
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s %(name)-12s %(levelname)-8s %(message)s"
+)
+
+
+def init_chrome_browser(open_browser=False):
+    options = webdriver.ChromeOptions()
+    options.add_argument("--start-maximized")
+    options.add_argument("--window-size=1920,1080")
+
+    if not open_browser:
+        # Run without opening browser
+        options.add_argument("--headless")
+
+    return webdriver.Chrome(
+        executable_path=ChromeDriverManager(log_level=logging.ERROR).install(),
+        chrome_options=options,
+    )
+
+
+def login(browser):
+    browser.get(CONSTANTS.LOGIN_URL)
+    browser.find_element_by_id(CONSTANTS.USERNAME_ID).send_keys(
+        config(CONSTANTS.USERNAME)
+    )
+    browser.find_element_by_id(CONSTANTS.PASSWORD_ID).send_keys(
+        config(CONSTANTS.PASSWORD)
+    )
+    browser.find_element_by_id(CONSTANTS.LOGIN_BUTTON_ID).click()
+    time.sleep(CONSTANTS.SLEEP_TIME)
+    return login_check(browser)
+
+
+def login_check(browser):
+    html_page = browser.page_source
+
+    if CONSTANTS.WELCOME_MESSAGE in html_page:
+        logging.info("Failed to log in.")
+        return False
+    else:
+        logging.info(
+            "✅ Successfully logged in with username {}.".format(
+                config(CONSTANTS.USERNAME)
+            )
+        )
+        return True
+
+
+def enter_details(browser):
+    kenteken_field = browser.find_element_by_id(CONSTANTS.KENTEKEN_ID)
+
+    try:
+        # Enter numberplate
+        kenteken_field.send_keys("")
+        browser.execute_script(
+            "arguments[0].value = '{}'".format(config(CONSTANTS.KENTEKEN)),
+            kenteken_field,
+        )
+    except ElementNotInteractableException:
+        # Only one numberplate available, so check if it's correct
+        kenteken_value = kenteken_field.get_attribute("value")
+        if kenteken_value != config(CONSTANTS.KENTEKEN):
+            logging.info(
+                "Expected numberplate {} but found {}, which has to be changed manually.".format(
+                    config(CONSTANTS.KENTEKEN), kenteken_value
+                )
+            )
+        else:
+            logging.info(
+                "Found expected numberplate {} as default.".format(kenteken_value)
+            )
+
+    # Enter parking zone
+    zone_field = browser.find_element_by_id(CONSTANTS.ZONE_ID)
+    browser.execute_script("arguments[0].value = ''", zone_field)
+    zone_field.send_keys(config(CONSTANTS.ZONE))
+
+    # Press Enter
+    zone_field.send_keys(Keys.RETURN)
+    time.sleep(CONSTANTS.SLEEP_TIME)
+
+    logging.info(
+        "✅ Successfully entered numberplate {0} and parking zone {1}.".format(
+            config(CONSTANTS.KENTEKEN), config(CONSTANTS.ZONE)
+        )
+    )
+
+
+def start_parking_action(browser):
+    # Navigate to "Parkeeracties"
+    browser.find_element_by_id(CONSTANTS.PARKEERACTIES_ID).click()
+    time.sleep(CONSTANTS.SLEEP_TIME)
+    enter_details(browser)
+
+    try:
+        status = browser.find_element_by_id(CONSTANTS.STATUS_ID).text
+
+        if status == CONSTANTS.ACTIVATED:
+            # Press OK button to confirm
+            browser.find_element_by_id(CONSTANTS.OK_ID).click()
+            time.sleep(CONSTANTS.SLEEP_TIME)
+            logging.info("✅ Successfully activated parking action.")
+
+            logging.info("Verifying that new action is in parking table...")
+            if find_current_action_in_table(browser):
+                logging.info("Current parking action correctly registered in table.")
+            else:
+                logging.info("Cannot find current parking action in table.")
+
+        elif status == CONSTANTS.NOT_ACTIVATED:
+            # Press OK button to confirm
+            browser.find_element_by_id(CONSTANTS.OK_ID).click()
+            time.sleep(CONSTANTS.SLEEP_TIME)
+            logging.info(
+                "Failed to activate parking action; probably because of a conflicting "
+                "action; trying to terminate it."
+            )
+
+            if find_current_action_in_table(browser, stop_action=True):
+                if find_current_action_in_table(browser):
+                    logging.info(
+                        "Not all conflicting actions successfullly terminated."
+                    )
+                else:
+                    logging.info("✅ Conflicting actions successfully terminated.")
+                start_parking_action(browser)
+            else:
+                logging.info("Could not find any conflicting actions to terminate.")
+
+        else:
+            logging.info("Unknown parking status: {}. Trying again.".format(status))
+            start_parking_action(browser)
+
+    except NoSuchElementException:
+        logging.info("Could not find parking status; trying to activate action again.")
+        start_parking_action(browser)
+
+    time.sleep(CONSTANTS.SLEEP_TIME)
+
+
+def find_current_action_in_row(string_list):
+    found_kenteken, found_zone, found_time = False, False, False
+    moments = []
+
+    for text in string_list:
+        if config(CONSTANTS.KENTEKEN) in text:
+            found_kenteken = True
+        if config(CONSTANTS.ZONE) in text:
+            found_zone = True
+
+        potential_date = string_to_date(text)
+        if potential_date:
+            moments.append(potential_date)
+
+    if len(moments) == 2 and moments[0] <= datetime.now() <= moments[1]:
+        found_time = True
+
+    return found_kenteken and found_zone and found_time
+
+
+def string_to_date(string_value):
+    try:
+        # Try to recognize datetime in string
+        moment = datetime.strptime(string_value, "%d-%b %H:%M:%S")
+        moment = moment.replace(year=datetime.now().year)
+        return moment
+    except ValueError:
+        return
+
+
+def find_current_action_in_table(browser, stop_action=False):
+    found_action = False
+
+    try:
+        tabel = browser.find_element_by_id(CONSTANTS.ACTIES_TABEL_ID)
+    except NoSuchElementException:
+        # No parking action table can be found at all, so trivially no action is found.
+        return found_action
+
+    nr_rows = len(tabel.find_elements_by_tag_name("tr"))
+
+    for row_idx in range(2, nr_rows + 1):
+        row = tabel.find_elements_by_xpath(
+            "//table[@id='{0}']/tbody/tr[{1}]/td".format(
+                CONSTANTS.ACTIES_TABEL_ID, row_idx
+            )
+        )
+        row_texts = [cell.text for cell in row]
+
+        if find_current_action_in_row(row_texts):
+            found_action = True
+            logging.info("Found current parking action: ")
+            logging.info(format_row(row_texts))
+
+            if stop_action:
+                logging.info("Terminating current parking action.".format(row_texts))
+
+                # Determine duration of current parking action
+                for text in row_texts:
+                    possible_start_time = string_to_date(text)
+
+                    # First recognized datetime is start time of current action
+                    if possible_start_time:
+                        duration = datetime.now() - possible_start_time
+                        hours = duration.seconds // 3600
+                        minutes = duration.seconds % 3600 / 60.0
+                        logging.info(
+                            "Duration: {} hours and {} minutes.".format(hours, minutes)
+                        )
+                        break
+
+                stop_id = (
+                    "ctl00_cphMain_UcPermitParkingCasual1_dgRunningParkingActions"
+                    "_ctl0{}_lnkStopParking".format(row_idx)
+                )
+                browser.find_element_by_id(stop_id).click()
+
+    return found_action
+
+
+def show_all_current_actions(browser):
+    # Navigate to "Parkeeracties"
+    browser.find_element_by_id(CONSTANTS.PARKEERACTIES_ID).click()
+    time.sleep(CONSTANTS.SLEEP_TIME)
+
+    try:
+        tabel = browser.find_element_by_id(CONSTANTS.ACTIES_TABEL_ID)
+        nr_rows = len(tabel.find_elements_by_tag_name("tr"))
+
+        logging.info("All current parking actions:")
+        for row_idx in range(2, nr_rows + 1):
+            row = tabel.find_elements_by_xpath(
+                "//table[@id='{0}']/tbody/tr[{1}]/td".format(
+                    CONSTANTS.ACTIES_TABEL_ID, row_idx
+                )
+            )
+            row_texts = [cell.text for cell in row]
+            logging.info(format_row(row_texts))
+    except NoSuchElementException:
+        return logging.info("Cannot find table with current parking actions.")
+
+
+def format_row(list_of_texts):
+    log_string = "\t* "
+    for item in list_of_texts:
+        if item:
+            log_string += item + "\t"
+    return log_string
+
+
+def init_logging():
+    logging.info(CONSTANTS.CARS_HEADER)
+    logging.info("Username: \t {}".format(config(CONSTANTS.USERNAME)))
+    logging.info("Numberplate: \t {}".format(config(CONSTANTS.KENTEKEN)))
+    logging.info("Parking zone: \t {}".format(config(CONSTANTS.ZONE)))
+    logging.info(CONSTANTS.CARS_HEADER)
+
+
+def sleep_random():
+    minutes_sleep = -1
+    while minutes_sleep < 0 or minutes_sleep > 30:
+        # Cannot sleep for negative nr of seconds and shouldn't sleep for more than 30 min.
+        minutes_sleep = np.random.normal(loc=15, scale=5.0)
+
+    logging.info(
+        "Sleeping for {:.1f} minutes until starting new action...".format(minutes_sleep)
+    )
+    seconds_sleep = 60 * minutes_sleep
+    time.sleep(seconds_sleep)
+
+
+def automatic_parking(interval=7200, random_sleep=True):
+    # Default: repeat every 2 hrs => 7200 sec
+    Timer(interval, automatic_parking).start()
+
+    if random_sleep:
+        # Sleep random nr of seconds for natural effect
+        sleep_random()
+
+    browser = init_chrome_browser()
+    if login(browser):
+        start_parking_action(browser)
+        show_all_current_actions(browser)
+        logging.info(CONSTANTS.CARS_HEADER)
+
+
+if __name__ == "__main__":
+    init_logging()
+    automatic_parking(random_sleep=False)

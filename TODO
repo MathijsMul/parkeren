@@ -1,0 +1,14 @@
+
+
+* betere logging (weergave parkeeracties)
+* echte tijd herkennen
+* e-mail/andere melding versturen wanneer er iets mis gaat
+* via telefoon activeren/deactiveren
+* via een app?
+* via raspberry pi?
+* kleurtjes in logging
+* documentation
+* type hints
+* automatisch uitschakelen in nacht en weekend
+* automatische check dat geen parkeeracties "achterblijven" en langer dan 3 uur aan blijven
+* aftellen in terminal tot volgende actie
