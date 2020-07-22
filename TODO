@@ -12,3 +12,5 @@
 * automatisch uitschakelen in nacht en weekend
 * automatische check dat geen parkeeracties "achterblijven" en langer dan 3 uur aan blijven
 * aftellen in terminal tot volgende actie
+* UI bouwen
+* meer exceptions (bijv. voor missende ENV variabelen)
