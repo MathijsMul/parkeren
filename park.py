@@ -2,6 +2,7 @@
 import logging
 import time
 from datetime import datetime
+import sys
 from threading import Timer
 
 import numpy as np
@@ -13,7 +14,6 @@ from selenium.common.exceptions import (
 )
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.chrome.options import Options
-from webdriver_manager.chrome import ChromeDriverManager
 
 from constants import CONSTANTS
 
@@ -23,6 +23,8 @@ logging.basicConfig(
 
 
 def init_chrome_browser(open_browser=False):
+    sys.path.append(CONSTANTS.CHROMIUM_PATH)
+    
     options = Options()
     options.binary_location = CONSTANTS.CHROMIUM_PATH
     options.add_argument("--start-maximized")
