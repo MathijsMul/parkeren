@@ -29,6 +29,7 @@ Constants = namedtuple(
         "ACTIVATED",
         "NOT_ACTIVATED",
         "CARS_HEADER",
+        "CHROMIUM_PATH",
     ],
 )
 
@@ -59,4 +60,5 @@ CONSTANTS = Constants(
     ACTIVATED="Geactiveerd",
     NOT_ACTIVATED="Niet geactiveerd",
     CARS_HEADER="🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
+    CHROMIUM_PATH="/usr/bin/chromium-browser",
 )
