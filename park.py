@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 import logging
+import sys
 import time
 from datetime import datetime
-import sys
 from threading import Timer
 
 import numpy as np
@@ -12,8 +12,8 @@ from selenium.common.exceptions import (
     NoSuchElementException,
     ElementNotInteractableException,
 )
-from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.common.keys import Keys
 
 from constants import CONSTANTS
 
@@ -23,8 +23,6 @@ logging.basicConfig(
 
 
 def init_chrome_browser(open_browser=False):
-    sys.path.append(CONSTANTS.CHROMIUM_PATH)
-    
     options = Options()
     options.binary_location = CONSTANTS.CHROMIUM_PATH
     options.add_argument("--start-maximized")
@@ -33,8 +31,7 @@ def init_chrome_browser(open_browser=False):
     if not open_browser:
         # Run without opening browser
         options.add_argument("--headless")
-
-    return webdriver.Chrome(chrome_options=options)
+    return webdriver.Chrome(options=options)
 
 
 def login(browser):
