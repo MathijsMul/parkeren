@@ -32,10 +32,7 @@ def init_chrome_browser(open_browser=False):
         # Run without opening browser
         options.add_argument("--headless")
 
-    return webdriver.Chrome(
-        executable_path=ChromeDriverManager(log_level=logging.ERROR).install(),
-        chrome_options=options,
-    )
+    return webdriver.Chrome(chrome_options=options)
 
 
 def login(browser):
