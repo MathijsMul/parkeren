@@ -304,6 +304,7 @@ def automatic_parking(interval=7200, random_sleep=True):
 
     if night_or_weekend():
         # Don't activate any action at night or in the weekend
+        logging.info("Not activating any action because it is night/weekend.")
         return
 
     if random_sleep:
