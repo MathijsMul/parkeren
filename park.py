@@ -285,9 +285,26 @@ def sleep_random():
     time.sleep(seconds_sleep)
 
 
+def night_or_weekend():
+    # Determine if it is night or weekend (free parking)
+    now = datetime.now()
+
+    if now.weekday() in [5, 6]:
+        # Saturday or Sunday
+        return True
+    if (19 <= now.hour <= 24) or (0 <= now.hour <= 6):
+        # Between 19 and 6 o'clock
+        return True
+    return False
+
+
 def automatic_parking(interval=7200, random_sleep=True):
     # Default: repeat every 2 hrs => 7200 sec
     Timer(interval, automatic_parking).start()
+
+    if night_or_weekend():
+        # Don't activate any action at night or in the weekend
+        return
 
     if random_sleep:
         # Sleep random nr of seconds for natural effect
