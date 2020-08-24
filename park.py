@@ -292,7 +292,7 @@ def night_or_weekend():
     if now.weekday() in [5, 6]:
         # Saturday or Sunday
         return True
-    if (19 <= now.hour <= 24) or (0 <= now.hour <= 6):
+    if (19 <= now.hour < 24) or (0 <= now.hour < 6):
         # Between 19 and 6 o'clock
         return True
     return False
