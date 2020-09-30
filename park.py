@@ -175,8 +175,15 @@ def find_current_action_in_row(string_list):
 
 
 def string_to_date(string_value):
+    dutch_to_english_months = {"mrt": "mar",
+                               "mei": "may",
+                               "okt": "oct",}
+
     try:
-        # Try to recognize datetime in string
+        # Try to recognize datetime in string.
+        for dutch_month in dutch_to_english_months:
+            # Translate month abbreviations.
+            string_value = string_value.replace(dutch_month, dutch_to_english_months[dutch_month])
         moment = datetime.strptime(string_value, "%d-%b %H:%M:%S")
         moment = moment.replace(year=datetime.now().year)
         return moment
