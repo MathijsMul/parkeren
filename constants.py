@@ -30,6 +30,11 @@ Constants = namedtuple(
         "NOT_ACTIVATED",
         "CARS_HEADER",
         "CHROMIUM_PATH",
+        "SMTP_SERVER",
+        "EMAIL_SENDER",
+        "EMAIL_SENDER_PASSWORD",
+        "EMAIL_RECEIVER",
+        "SSL_PORT",
     ],
 )
 
@@ -61,4 +66,9 @@ CONSTANTS = Constants(
     NOT_ACTIVATED="Niet geactiveerd",
     CARS_HEADER="🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗🚗",
     CHROMIUM_PATH="/usr/bin/chromium-browser",
+    SMTP_SERVER="smtp.gmail.com",
+    EMAIL_SENDER="EMAIL_SENDER",
+    EMAIL_SENDER_PASSWORD="EMAIL_SENDER_PASSWORD",
+    EMAIL_RECEIVER="EMAIL_RECEIVER",
+    SSL_PORT=465,
 )
