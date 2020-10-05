@@ -23,9 +23,6 @@ logging.basicConfig(
     level=logging.INFO, format="%(asctime)s %(name)-12s %(levelname)-8s %(message)s"
 )
 
-# TODO don't use global variable
-EMAIL_MESSAGE = ""
-
 
 def init_chrome_browser(open_browser=False):
     options = webdriver.ChromeOptions()
@@ -59,10 +56,10 @@ def login_check(browser):
     html_page = browser.page_source
 
     if CONSTANTS.WELCOME_MESSAGE in html_page:
-        notify("Failed to log in.")
+        logging.info("Failed to log in.")
         return False
     else:
-        notify(
+        logging.info(
             "✅ Successfully logged in with username {}.".format(
                 config(CONSTANTS.USERNAME)
             )
@@ -84,13 +81,13 @@ def enter_details(browser):
         # Only one numberplate available, so check if it's correct
         kenteken_value = kenteken_field.get_attribute("value")
         if kenteken_value != config(CONSTANTS.KENTEKEN):
-            notify(
+            logging.info(
                 "Expected numberplate {} but found {}, which has to be changed manually.".format(
                     config(CONSTANTS.KENTEKEN), kenteken_value
                 )
             )
         else:
-            notify(
+            logging.info(
                 "Found expected numberplate {} as default.".format(kenteken_value)
             )
 
@@ -103,17 +100,11 @@ def enter_details(browser):
     zone_field.send_keys(Keys.RETURN)
     time.sleep(CONSTANTS.SLEEP_TIME)
 
-    notify(
+    logging.info(
         "✅ Successfully entered numberplate {0} and parking zone {1}.".format(
             config(CONSTANTS.KENTEKEN), config(CONSTANTS.ZONE)
         )
     )
-
-
-def notify(information):
-    global EMAIL_MESSAGE
-    logging.info(information)
-    EMAIL_MESSAGE += information
 
 
 def start_parking_action(browser):
@@ -130,40 +121,40 @@ def start_parking_action(browser):
             # Press OK button to confirm
             browser.find_element_by_id(CONSTANTS.OK_ID).click()
             time.sleep(CONSTANTS.SLEEP_TIME)
-            notify("✅ Successfully activated parking action.")
+            logging.info("✅ Successfully activated parking action.")
 
-            notify("Verifying that new action is in parking table...")
+            logging.info("Verifying that new action is in parking table...")
             if find_current_action_in_table(browser):
-                notify("Current parking action correctly registered in table.")
+                logging.info("Current parking action correctly registered in table.")
             else:
-                notify("Cannot find current parking action in table.")
+                logging.info("Cannot find current parking action in table.")
 
         elif status == CONSTANTS.NOT_ACTIVATED:
             # Press OK button to confirm
             browser.find_element_by_id(CONSTANTS.OK_ID).click()
             time.sleep(CONSTANTS.SLEEP_TIME)
-            notify(
+            logging.info(
                 "Failed to activate parking action; probably because of a conflicting "
                 "action; trying to terminate it."
             )
 
             if find_current_action_in_table(browser, stop_action=True):
                 if find_current_action_in_table(browser):
-                    notify(
+                    logging.info(
                         "Not all conflicting actions successfullly terminated."
                     )
                 else:
-                    notify("✅ Conflicting actions successfully terminated.")
+                    logging.info("✅ Conflicting actions successfully terminated.")
                 start_parking_action(browser)
             else:
-                notify("Could not find any conflicting actions to terminate.")
+                logging.info("Could not find any conflicting actions to terminate.")
 
         else:
-            notify("Unknown parking status: {}. Trying again.".format(status))
+            logging.info("Unknown parking status: {}. Trying again.".format(status))
             start_parking_action(browser)
 
     except NoSuchElementException:
-        notify("Could not find parking status; trying to activate action again.")
+        logging.info("Could not find parking status; trying to activate action again.")
         start_parking_action(browser)
 
     time.sleep(CONSTANTS.SLEEP_TIME)
@@ -227,11 +218,11 @@ def find_current_action_in_table(browser, stop_action=False):
 
         if find_current_action_in_row(row_texts):
             found_action = True
-            notify("Found current parking action: ")
-            notify(format_row(row_texts))
+            logging.info("Found current parking action: ")
+            logging.info(format_row(row_texts))
 
             if stop_action:
-                notify("Terminating current parking action.".format(row_texts))
+                logging.info("Terminating current parking action.".format(row_texts))
 
                 # Determine duration of current parking action
                 for text in row_texts:
@@ -242,7 +233,7 @@ def find_current_action_in_table(browser, stop_action=False):
                         duration = datetime.now() - possible_start_time
                         hours = duration.seconds // 3600
                         minutes = duration.seconds % 3600 / 60.0
-                        notify(
+                        logging.info(
                             "Duration: {} hours and {} minutes.".format(hours, minutes)
                         )
                         break
@@ -264,8 +255,9 @@ def show_all_current_actions(browser):
     try:
         tabel = browser.find_element_by_id(CONSTANTS.ACTIES_TABEL_ID)
         nr_rows = len(tabel.find_elements_by_tag_name("tr"))
+        all_row_texts = []
 
-        notify("All current parking actions:")
+        logging.info("All current parking actions:")
         for row_idx in range(2, nr_rows + 1):
             row = tabel.find_elements_by_xpath(
                 "//table[@id='{0}']/tbody/tr[{1}]/td".format(
@@ -273,9 +265,11 @@ def show_all_current_actions(browser):
                 )
             )
             row_texts = [cell.text for cell in row]
-            notify(format_row(row_texts))
+            logging.info(format_row(row_texts))
+            all_row_texts.append(row_texts)
+        send_email_notification(all_row_texts)
     except NoSuchElementException:
-        return notify("Cannot find table with current parking actions.")
+        return logging.info("Cannot find table with current parking actions.")
 
 
 def format_row(list_of_texts):
@@ -287,11 +281,11 @@ def format_row(list_of_texts):
 
 
 def init_logging():
-    notify(CONSTANTS.CARS_HEADER)
-    notify("Username: \t {}".format(config(CONSTANTS.USERNAME)))
-    notify("Numberplate: \t {}".format(config(CONSTANTS.KENTEKEN)))
-    notify("Parking zone: \t {}".format(config(CONSTANTS.ZONE)))
-    notify(CONSTANTS.CARS_HEADER)
+    logging.info(CONSTANTS.CARS_HEADER)
+    logging.info("Username: \t {}".format(config(CONSTANTS.USERNAME)))
+    logging.info("Numberplate: \t {}".format(config(CONSTANTS.KENTEKEN)))
+    logging.info("Parking zone: \t {}".format(config(CONSTANTS.ZONE)))
+    logging.info(CONSTANTS.CARS_HEADER)
 
 
 def sleep_random():
@@ -300,7 +294,7 @@ def sleep_random():
         # Cannot sleep for negative nr of seconds and shouldn't sleep for more than 30 min.
         minutes_sleep = np.random.normal(loc=15, scale=5.0)
 
-    notify(
+    logging.info(
         "Sleeping for {:.1f} minutes until starting new action...".format(minutes_sleep)
     )
     seconds_sleep = 60 * minutes_sleep
@@ -339,15 +333,10 @@ def automatic_parking(interval=7200, random_sleep=True):
     if login(browser):
         start_parking_action(browser)
         show_all_current_actions(browser)
-        notify(CONSTANTS.CARS_HEADER)
+        logging.info(CONSTANTS.CARS_HEADER)
 
     # Kill browser instance
     browser.quit()
-
-    # Send email and reset message
-    global EMAIL_MESSAGE
-    send_email_notification(EMAIL_MESSAGE)
-    EMAIL_MESSAGE = ""
 
 
 if __name__ == "__main__":
