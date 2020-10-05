@@ -320,7 +320,7 @@ def automatic_parking(interval=7200, random_sleep=True):
 
     if night_or_weekend():
         # Don't activate any action at night or in the weekend
-        notify("Not activating any action because it is night/weekend.")
+        logging.info("Not activating any action because it is night/weekend.")
 
         # TODO: terminate current actions if this is the case
         return
