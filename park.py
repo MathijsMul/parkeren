@@ -42,9 +42,9 @@ def init_chrome_browser(open_browser=False):
         # Run without opening browser
         options.add_argument("--headless")
 
-    if sys.platform == "linux2":
+    if "linux" in sys.platform:
         return webdriver.Chrome(options=options)
-    elif sys.platform == "darwin":
+    elif "darwin" in sys.platform:
         return webdriver.Chrome(
             executable_path=ChromeDriverManager(log_level=logging.ERROR).install(),
             chrome_options=options,
