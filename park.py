@@ -330,6 +330,7 @@ def automatic_parking(interval=7200, random_sleep=True):
     # Default: repeat every 2 hrs => 7200 sec
     Timer(interval, automatic_parking).start()
 
+    # TODO: enable turning this off with command line args
     if night_or_weekend():
         # Don't activate any action at night or in the weekend
         logging.info("Not activating any action because it is night/weekend.")
