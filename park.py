@@ -331,16 +331,16 @@ def automatic_parking(interval=7200, random_sleep=True):
     Timer(interval, automatic_parking).start()
 
     # TODO: enable turning this off with command line args
-    if night_or_weekend():
-        # Don't activate any action at night or in the weekend
-        logging.info("Not activating any action because it is night/weekend.")
-
-        # TODO: terminate current actions if this is the case
-        return
-
-    if random_sleep:
-        # Sleep random nr of seconds for natural effect
-        sleep_random()
+    # if night_or_weekend():
+    #     # Don't activate any action at night or in the weekend
+    #     logging.info("Not activating any action because it is night/weekend.")
+    #
+    #     # TODO: terminate current actions if this is the case
+    #     return
+    #
+    # if random_sleep:
+    #     # Sleep random nr of seconds for natural effect
+    #     sleep_random()
 
     browser = init_chrome_browser()
     if login(browser):
