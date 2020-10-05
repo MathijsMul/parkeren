@@ -14,7 +14,6 @@ from selenium.common.exceptions import (
 )
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.keys import Keys
-from webdriver_manager.chrome import ChromeDriverManager
 
 from constants import CONSTANTS
 from send_email import send_email_notification
@@ -25,18 +24,15 @@ logging.basicConfig(
 
 
 def init_chrome_browser(open_browser=False):
-    options = webdriver.ChromeOptions()
+    options = Options()
+    options.binary_location = CONSTANTS.CHROMIUM_PATH
     options.add_argument("--start-maximized")
     options.add_argument("--window-size=1920,1080")
 
     if not open_browser:
         # Run without opening browser
         options.add_argument("--headless")
-
-    return webdriver.Chrome(
-        executable_path=ChromeDriverManager(log_level=logging.ERROR).install(),
-        chrome_options=options,
-    )
+    return webdriver.Chrome(options=options)
 
 
 def login(browser):
