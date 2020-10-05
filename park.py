@@ -25,11 +25,11 @@ logging.basicConfig(
 
 
 def init_chrome_browser(open_browser=False):
-    if sys.platform == "linux2":
+    if "linux" in sys.platform:
         # Raspberry settings
         options = Options()
         options.binary_location = CONSTANTS.CHROMIUM_PATH
-    elif sys.platform == "darwin":
+    elif "darwin" in sys.platform:
         # Mac settings
         options = webdriver.ChromeOptions()
     else:
