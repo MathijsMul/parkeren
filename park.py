@@ -2,6 +2,7 @@
 import logging
 import sys
 import time
+from argparse import ArgumentParser
 from datetime import datetime
 from threading import Timer
 
@@ -193,15 +194,19 @@ def find_current_action_in_row(string_list):
 
 
 def string_to_date(string_value):
-    dutch_to_english_months = {"mrt": "mar",
-                               "mei": "may",
-                               "okt": "oct",}
+    dutch_to_english_months = {
+        "mrt": "mar",
+        "mei": "may",
+        "okt": "oct",
+    }
 
     try:
         # Try to recognize datetime in string.
         for dutch_month in dutch_to_english_months:
             # Translate month abbreviations.
-            string_value = string_value.replace(dutch_month, dutch_to_english_months[dutch_month])
+            string_value = string_value.replace(
+                dutch_month, dutch_to_english_months[dutch_month]
+            )
         moment = datetime.strptime(string_value, "%d-%b %H:%M:%S")
         moment = moment.replace(year=datetime.now().year)
         return moment
@@ -326,12 +331,11 @@ def night_or_weekend():
     return False
 
 
-def automatic_parking(interval=7200, random_sleep=True):
+def automatic_parking(interval=7200, only_office_hours=True, random_sleep=True):
     # Default: repeat every 2 hrs => 7200 sec
     Timer(interval, automatic_parking).start()
 
-    # TODO: enable turning this off with command line args
-    if night_or_weekend():
+    if only_office_hours and night_or_weekend():
         # Don't activate any action at night or in the weekend
         logging.info("Not activating any action because it is night/weekend.")
 
@@ -352,6 +356,28 @@ def automatic_parking(interval=7200, random_sleep=True):
     browser.quit()
 
 
+def parse_arguments():
+    parser = ArgumentParser()
+    parser.add_argument(
+        "-always-on",
+        action="store_true",
+        default=False,
+        help="Let the app always run. Defaults to False, in which case "
+             "the app only activates actions when parking is not free.",
+    )
+    parser.add_argument(
+        "-no-random-sleep",
+        action="store_true",
+        default=False,
+        help="Do not randomly sleep for a few seconds at each iteration. "
+             "Defaults to False for a natural effect.",
+    )
+    return parser.parse_args()
+
+
 if __name__ == "__main__":
+    args = parse_arguments()
     init_logging()
-    automatic_parking(random_sleep=False)
+    automatic_parking(
+        only_office_hours=not args.always_on, random_sleep=not args.no_random_sleep
+    )
