@@ -13,7 +13,7 @@ from constants import CONSTANTS
 def send_email_notification(table_row_texts):
     message = MIMEMultipart("alternative")
     message["Subject"] = CONSTANTS.EMAIL_TOPIC
-    message.attach(MIMEText(_generate_html_table(table_row_texts), "html"))
+    message.attach(MIMEText(_compose_email(table_row_texts), "html"))
 
     with smtplib.SMTP_SSL(
         CONSTANTS.SMTP_SERVER, CONSTANTS.SSL_PORT, context=ssl.create_default_context(),
@@ -29,19 +29,23 @@ def send_email_notification(table_row_texts):
         logging.info(f"Sent e-mail notification to {config(CONSTANTS.EMAIL_RECEIVER)}.")
 
 
+def _compose_email(table_rows):
+    message_text = "<p>De volgende parkeeractie is zojuist gestart:</p>\n"
+    return message_text + _generate_html_table(table_rows)
+
+
 def _generate_html_table(table_rows):
-    # TODO: add title
-    # TODO: ignore final column with "Stop"
-    # header = ["Naam", "Kenteken", "Zone", "Start", "Eind", ""]
-    # table_rows = [header] + table_rows
+    header = ["Naam", "Kenteken", "Zone", "Start", "Eind"]
+    table_rows = [header] + table_rows
+    table_rows = [[cell for cell in row if cell and cell != "Stop"] for row in table_rows]
+
     html_rows = "\n".join(
         f"\t<tr>\n{_generate_html_row(row)}\n\t</tr>" for row in table_rows
     )
-    html_table = f"<table>\n{html_rows}\n</table>"
+    html_table = f"<table border=1>\n{html_rows}\n</table>"
     return html_table
 
 
 def _generate_html_row(table_row):
     html_row = "\n".join(f"\t\t<td> {text} </td>" for text in table_row)
     return html_row
-
