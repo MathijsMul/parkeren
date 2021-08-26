@@ -140,7 +140,9 @@ def start_parking_action(browser):
             if find_current_action_in_table(browser):
                 logging.info("Current parking action correctly registered in table.")
             else:
-                logging.info("Cannot find current parking action in table.")
+                error_msg = "Cannot find current parking action in table."
+                logging.info(error_msg)
+                send_email_notification(topic="🚨 !!! " + error_msg + " !!! 🚨")
 
         elif status == CONSTANTS.NOT_ACTIVATED:
             # Press OK button to confirm
@@ -286,7 +288,9 @@ def show_all_current_actions(browser):
             all_row_texts.append(row_texts)
         send_email_notification(all_row_texts)
     except NoSuchElementException:
-        return logging.info("Cannot find table with current parking actions.")
+        error_msg = "Cannot find table with current parking actions."
+        send_email_notification(topic="🚨 !!! " + error_msg + " !!! 🚨")
+        return logging.info(error_msg)
 
 
 def format_row(list_of_texts):

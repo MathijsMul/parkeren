@@ -2,3 +2,6 @@
 .idea/
 __pycache__/
 .env
+
+venv_parkeren/
+venv-parking/

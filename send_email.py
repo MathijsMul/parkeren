@@ -10,10 +10,11 @@ from decouple import config
 from constants import CONSTANTS
 
 
-def send_email_notification(table_row_texts):
+def send_email_notification(table_row_texts=None, topic=CONSTANTS.EMAIL_TOPIC):
     message = MIMEMultipart("alternative")
-    message["Subject"] = CONSTANTS.EMAIL_TOPIC
-    message.attach(MIMEText(_compose_email(table_row_texts), "html"))
+    message["Subject"] = topic
+    if table_row_texts:
+        message.attach(MIMEText(_compose_email(table_row_texts), "html"))
 
     with smtplib.SMTP_SSL(
         CONSTANTS.SMTP_SERVER, CONSTANTS.SSL_PORT, context=ssl.create_default_context(),
