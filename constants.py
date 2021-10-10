@@ -36,6 +36,7 @@ Constants = namedtuple(
         "EMAIL_RECEIVER",
         "SSL_PORT",
         "EMAIL_TOPIC",
+        "PERSON",
     ],
 )
 
@@ -73,4 +74,5 @@ CONSTANTS = Constants(
     EMAIL_RECEIVER="EMAIL_RECEIVER",
     SSL_PORT=465,
     EMAIL_TOPIC="""🚗 Nieuwe parkeeractie 🚗""",
+    PERSON="PERSON",
 )
