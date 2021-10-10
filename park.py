@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import logging
+import os
 import sys
 import time
 from argparse import ArgumentParser
@@ -7,7 +8,7 @@ from datetime import datetime
 from threading import Timer
 
 import numpy as np
-from decouple import config
+from decouple import AutoConfig
 from selenium import webdriver
 from selenium.common.exceptions import (
     NoSuchElementException,
@@ -52,7 +53,7 @@ def init_chrome_browser(open_browser=False):
         )
 
 
-def login(browser):
+def login(config: AutoConfig, browser):
     browser.get(CONSTANTS.LOGIN_URL)
     browser.find_element_by_id(CONSTANTS.USERNAME_ID).send_keys(
         config(CONSTANTS.USERNAME)
@@ -62,10 +63,10 @@ def login(browser):
     )
     browser.find_element_by_id(CONSTANTS.LOGIN_BUTTON_ID).click()
     time.sleep(CONSTANTS.SLEEP_TIME)
-    return login_check(browser)
+    return login_check(config, browser)
 
 
-def login_check(browser):
+def login_check(config: AutoConfig, browser):
     html_page = browser.page_source
 
     if CONSTANTS.WELCOME_MESSAGE in html_page:
@@ -80,7 +81,7 @@ def login_check(browser):
         return True
 
 
-def enter_details(browser):
+def enter_details(config: AutoConfig, browser):
     kenteken_field = browser.find_element_by_id(CONSTANTS.KENTEKEN_ID)
 
     try:
@@ -120,12 +121,11 @@ def enter_details(browser):
     )
 
 
-def start_parking_action(browser):
+def start_parking_action(config: AutoConfig, browser):
     # Navigate to "Parkeeracties"
     browser.find_element_by_id(CONSTANTS.PARKEERACTIES_ID).click()
     time.sleep(CONSTANTS.SLEEP_TIME)
-    enter_details(browser)
-    message = ""
+    enter_details(config, browser)
 
     try:
         status = browser.find_element_by_id(CONSTANTS.STATUS_ID).text
@@ -137,12 +137,12 @@ def start_parking_action(browser):
             logging.info("✅ Successfully activated parking action.")
 
             logging.info("Verifying that new action is in parking table...")
-            if find_current_action_in_table(browser):
+            if find_current_action_in_table(config, browser):
                 logging.info("Current parking action correctly registered in table.")
             else:
                 error_msg = "Cannot find current parking action in table."
                 logging.info(error_msg)
-                send_email_notification(topic="🚨 !!! " + error_msg + " !!! 🚨")
+                send_email_notification(config, topic="🚨 !!! " + error_msg + " !!! 🚨")
 
         elif status == CONSTANTS.NOT_ACTIVATED:
             # Press OK button to confirm
@@ -153,29 +153,29 @@ def start_parking_action(browser):
                 "action; trying to terminate it."
             )
 
-            if find_current_action_in_table(browser, stop_action=True):
-                if find_current_action_in_table(browser):
+            if find_current_action_in_table(config, browser, stop_action=True):
+                if find_current_action_in_table(config, browser):
                     logging.info(
                         "Not all conflicting actions successfullly terminated."
                     )
                 else:
                     logging.info("✅ Conflicting actions successfully terminated.")
-                start_parking_action(browser)
+                start_parking_action(config, browser)
             else:
                 logging.info("Could not find any conflicting actions to terminate.")
 
         else:
             logging.info("Unknown parking status: {}. Trying again.".format(status))
-            start_parking_action(browser)
+            start_parking_action(config, browser)
 
     except NoSuchElementException:
         logging.info("Could not find parking status; trying to activate action again.")
-        start_parking_action(browser)
+        start_parking_action(config, browser)
 
     time.sleep(CONSTANTS.SLEEP_TIME)
 
 
-def find_current_action_in_row(string_list):
+def find_current_action_in_row(config, string_list):
     found_kenteken, found_zone, found_time = False, False, False
     moments = []
 
@@ -216,7 +216,7 @@ def string_to_date(string_value):
         return
 
 
-def find_current_action_in_table(browser, stop_action=False):
+def find_current_action_in_table(config: AutoConfig, browser, stop_action=False):
     found_action = False
 
     try:
@@ -235,7 +235,7 @@ def find_current_action_in_table(browser, stop_action=False):
         )
         row_texts = [cell.text for cell in row]
 
-        if find_current_action_in_row(row_texts):
+        if find_current_action_in_row(config, row_texts):
             found_action = True
             logging.info("Found current parking action: ")
             logging.info(format_row(row_texts))
@@ -266,7 +266,7 @@ def find_current_action_in_table(browser, stop_action=False):
     return found_action
 
 
-def show_all_current_actions(browser):
+def show_all_current_actions(config: AutoConfig, browser):
     # Navigate to "Parkeeracties"
     browser.find_element_by_id(CONSTANTS.PARKEERACTIES_ID).click()
     time.sleep(CONSTANTS.SLEEP_TIME)
@@ -286,10 +286,10 @@ def show_all_current_actions(browser):
             row_texts = [cell.text for cell in row]
             logging.info(format_row(row_texts))
             all_row_texts.append(row_texts)
-        send_email_notification(all_row_texts)
+        send_email_notification(config, all_row_texts)
     except NoSuchElementException:
         error_msg = "Cannot find table with current parking actions."
-        send_email_notification(topic="🚨 !!! " + error_msg + " !!! 🚨")
+        send_email_notification(config, topic="🚨 !!! " + error_msg + " !!! 🚨")
         return logging.info(error_msg)
 
 
@@ -301,7 +301,7 @@ def format_row(list_of_texts):
     return log_string
 
 
-def init_logging():
+def init_logging(config: AutoConfig):
     logging.info(CONSTANTS.CARS_HEADER)
     logging.info("Username: \t {}".format(config(CONSTANTS.USERNAME)))
     logging.info("Numberplate: \t {}".format(config(CONSTANTS.KENTEKEN)))
@@ -335,7 +335,9 @@ def night_or_weekend():
     return False
 
 
-def automatic_parking(interval=7200, only_office_hours=True, random_sleep=True):
+def automatic_parking(
+    config: AutoConfig, interval=7200, only_office_hours=True, random_sleep=True
+):
     # Default: repeat every 2 hrs => 7200 sec
     Timer(interval, automatic_parking).start()
 
@@ -351,9 +353,9 @@ def automatic_parking(interval=7200, only_office_hours=True, random_sleep=True):
         sleep_random()
 
     browser = init_chrome_browser()
-    if login(browser):
-        start_parking_action(browser)
-        show_all_current_actions(browser)
+    if login(config, browser):
+        start_parking_action(config, browser)
+        show_all_current_actions(config, browser)
         logging.info(CONSTANTS.CARS_HEADER)
 
     # Kill browser instance
@@ -367,21 +369,29 @@ def parse_arguments():
         action="store_true",
         default=False,
         help="Let the app always run. Defaults to False, in which case "
-             "the app only activates actions when parking is not free.",
+        "the app only activates actions when parking is not free.",
     )
     parser.add_argument(
         "-no-random-sleep",
         action="store_true",
         default=False,
         help="Do not randomly sleep for a few seconds at each iteration. "
-             "Defaults to False for a natural effect.",
+        "Defaults to False for a natural effect.",
+    )
+    parser.add_argument(
+        "-settings",
+        type=str,
+        help="Name of directory with .env file containing personal settings.",
     )
     return parser.parse_args()
 
 
 if __name__ == "__main__":
     args = parse_arguments()
-    init_logging()
+    settings = AutoConfig(search_path=os.path.join("settings", args.settings))
+    init_logging(settings)
     automatic_parking(
-        only_office_hours=not args.always_on, random_sleep=not args.no_random_sleep
+        settings,
+        only_office_hours=not args.always_on,
+        random_sleep=not args.no_random_sleep,
     )
