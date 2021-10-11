@@ -24,6 +24,7 @@ from send_email import send_email_notification
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s %(name)-12s %(levelname)-8s %(message)s"
 )
+global SETTINGS
 
 
 def init_chrome_browser(open_browser=False):
@@ -336,7 +337,7 @@ def night_or_weekend():
 
 
 def automatic_parking(
-    config: AutoConfig, interval=7200, only_office_hours=True, random_sleep=True
+    config: AutoConfig = SETTINGS, interval=7200, only_office_hours=True, random_sleep=True
 ):
     # Default: repeat every 2 hrs => 7200 sec
     Timer(interval, automatic_parking).start()
@@ -388,10 +389,12 @@ def parse_arguments():
 
 if __name__ == "__main__":
     args = parse_arguments()
-    settings = AutoConfig(search_path=os.path.join("settings", args.settings))
-    init_logging(settings)
+
+    SETTINGS = AutoConfig(search_path=os.path.join("settings", args.settings))
+
+    init_logging(SETTINGS)
     automatic_parking(
-        settings,
+        SETTINGS,
         only_office_hours=not args.always_on,
         random_sleep=not args.no_random_sleep,
     )
