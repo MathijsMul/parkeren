@@ -24,7 +24,7 @@ from send_email import send_email_notification
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s %(name)-12s %(levelname)-8s %(message)s"
 )
-global SETTINGS
+SETTINGS = None
 
 
 def init_chrome_browser(open_browser=False):
